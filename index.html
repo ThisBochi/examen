@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sistema de Turnos - Sprint 1</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f3f3f3;
+        height: 100vh;
+
+        margin: 0;
+
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    .container {
+        width: 400px;
+        background: white;
+        padding: 25px;
+        margin-top: 40px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px #ccc;
+    }
+    h2 { text-align: center; }
+    input, button {
+        width: 100%;
+        padding: 10px;
+        margin-top: 8px;
+        border-radius: 5px;
+        border: 1px solid gray;
+    }
+    button {
+        background: #2e8bff;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    button:hover {
+        background: #1b6cd8;
+    }
+    .error {
+        color: red;
+        margin-top: 10px;
+    }
+    .success {
+        color: green;
+        margin-top: 10px;
+    }
+    .hidden {
+        display: none;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- ------------------ 1. PANTALLA DE INICIO ------------------ -->
+    <div id="home">
+        <h2>Sistema de Turnos</h2>
+        <button onclick="showSection('login')">Iniciar Sesión</button>
+        <button onclick="showSection('register')">Registrarse</button>
+    </div>
+
+    <!-- ------------------ 2. PANTALLA REGISTRO ------------------ -->
+    <div id="register" class="hidden">
+        <h2>Registro</h2>
+        <input id="regNombre" placeholder="Nombre">
+        <input id="regApellido" placeholder="Apellido">
+        <input id="regEmail" type="email" placeholder="Email">
+        <input id="regEdad" type="number" placeholder="Edad">
+        <input id="regDom" placeholder="Domicilio">
+
+        <button onclick="registrar()">Registrarme</button>
+        <button onclick="showSection('home')">Volver</button>
+
+        <p id="regMsg"></p>
+    </div>
+
+    <!-- ------------------ 3. REGISTRO EXITOSO CON CONTRASEÑA ------------------ -->
+    <div id="regSuccess" class="hidden">
+        <h2>Registro Exitoso</h2>
+        <p id="regSuccessMsg" class="success"></p>
+        <button onclick="showSection('login')">Ir a Login</button>
+    </div>
+
+    <!-- ------------------ 4. LOGIN ------------------ -->
+    <div id="login" class="hidden">
+        <h2>Iniciar Sesión</h2>
+        <input id="logEmail" placeholder="Email">
+        <input id="logPass" type="password" placeholder="Contraseña">
+
+        <button onclick="login()">Ingresar</button>
+        <button onclick="showSection('home')">Volver</button>
+
+        <p id="logMsg"></p>
+    </div>
+
+    <!-- ------------------ 5. CUENTA BLOQUEADA ------------------ -->
+    <div id="blocked" class="hidden">
+        <h2>Cuenta Bloqueada</h2>
+        <p class="error">Su cuenta ha sido bloqueada por intentos fallidos.</p>
+        <button onclick="showSection('home')">Volver</button>
+    </div>
+
+    <!-- ------------------ 6. DASHBOARD ------------------ -->
+    <div id="dashboard" class="hidden">
+        <h2>Bienvenido</h2>
+        <p>Login exitoso.</p>
+        <button onclick="showSection('home')">Cerrar Sesión</button>
+    </div>
+
+</div>
+
+<!-- ------------------ LÓGICA DEL SISTEMA ------------------ -->
+<script>
+    let usuarios = {};  // Guardará email, password, etc.
+    let intentosFallidos = {};
+
+    function showSection(id) {
+        document.querySelectorAll(".container > div")
+            .forEach(div => div.classList.add("hidden"));
+        document.getElementById(id).classList.remove("hidden");
+    }
+
+    function registrar() {
+        let nombre = document.getElementById("regNombre").value;
+        let apellido = document.getElementById("regApellido").value;
+        let email = document.getElementById("regEmail").value;
+        let edad = document.getElementById("regEdad").value;
+        let dom = document.getElementById("regDom").value;
+        let msg = document.getElementById("regMsg");
+
+        msg.innerHTML = "";
+        msg.className = "";
+
+        if (edad < 18) {
+            msg.className = "error";
+            msg.innerHTML = "Debe ser mayor de 18 años.";
+            return;
+        }
+
+        if (usuarios[email]) {
+            msg.className = "error";
+            msg.innerHTML = "El email ya está registrado.";
+            return;
+        }
+
+        let pass = generarPassword();
+        usuarios[email] = { nombre, apellido, email, edad, dom, pass };
+        intentosFallidos[email] = 0;
+
+        // Mostrar contraseña en pantalla
+        document.getElementById("regSuccessMsg").innerHTML =
+            "Su contraseña es: <strong>" + pass + "</strong>";
+
+        showSection("regSuccess");
+    }
+
+    function generarPassword() {
+        return Math.random().toString(36).substring(2, 8);
+    }
+
+    function login() {
+        let email = document.getElementById("logEmail").value;
+        let pass = document.getElementById("logPass").value;
+        let msg = document.getElementById("logMsg");
+
+        msg.innerHTML = "";
+        msg.className = "error";
+
+        if (!usuarios[email]) {
+            msg.innerHTML = "Usuario no registrado.";
+            return;
+        }
+
+        if (intentosFallidos[email] >= 3) {
+            showSection("blocked");
+            return;
+        }
+
+        if (usuarios[email].pass !== pass) {
+            intentosFallidos[email]++;
+            let restantes = 3 - intentosFallidos[email];
+
+            if (restantes === 0) {
+                showSection("blocked");
+            } else {
+                msg.innerHTML = "Contraseña incorrecta. Intentos restantes: " + restantes;
+            }
+            return;
+        }
+
+        // Login correcto
+        intentosFallidos[email] = 0;
+        showSection("dashboard");
+    }
+</script>
+
+</body>
+</html>
